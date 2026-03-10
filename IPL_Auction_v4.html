@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>IPL Live Auction 🏏</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Rajdhani',sans-serif;background:#06060e;color:#f1f5f9}
+.bebas{font-family:'Bebas Neue',sans-serif}
+.sc{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#0f172a;border:1px solid #1e293b;border-radius:16px;padding:28px;width:100%}
+.lbl{display:block;font-size:11px;color:#64748b;letter-spacing:2px;font-weight:700;margin-top:14px}
+.inp{width:100%;margin-top:6px;padding:12px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#f8fafc;font-size:15px;font-family:'Rajdhani',sans-serif;outline:none}
+.inp:focus{border-color:#3b82f6}
+.btn-g{padding:13px 28px;background:linear-gradient(135deg,#f59e0b,#ef4444);border:none;border-radius:10px;color:#fff;font-size:15px;font-weight:800;cursor:pointer;font-family:'Rajdhani',sans-serif;letter-spacing:1px}
+.btn-g:disabled{background:#334155;color:#64748b;cursor:not-allowed}
+.btn-o{padding:13px 28px;background:transparent;border:2px solid #3b82f6;border-radius:10px;color:#3b82f6;font-size:15px;font-weight:800;cursor:pointer;font-family:'Rajdhani',sans-serif}
+.btn-s{padding:7px 14px;background:#334155;border:none;border-radius:6px;color:#f1f5f9;cursor:pointer;font-size:12px;font-family:'Rajdhani',sans-serif}
+.tgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.sm{background:#1e293b;border-radius:8px;padding:8px;text-align:center}
+.sm .v{font-size:16px;font-weight:800;color:#f8fafc}
+.sm .k{font-size:9px;color:#64748b;letter-spacing:1px;margin-top:1px}
+.slbl{font-size:10px;color:#475569;letter-spacing:2px;margin-bottom:10px;font-weight:700}
+.tab{padding:10px 16px;background:transparent;border:none;border-bottom:2px solid transparent;color:#64748b;cursor:pointer;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;font-family:'Rajdhani',sans-serif}
+.tab.on{background:#1e293b;border-bottom-color:#f59e0b;color:#f8fafc}
+#notif{display:none;position:fixed;top:16px;right:16px;z-index:9999;padding:12px 20px;border-radius:8px;font-weight:700;font-size:14px;box-shadow:0 4px 24px rgba(0,0,0,.6)}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fi{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.fi{animation:fi .3s ease}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.pulse{animation:pulse 1.4s infinite}
+</style>
+</head>
+<body>
+<div id="notif"></div>
+<div id="app"><div style="display:flex;align-items:center;justify-content:center;height:100vh;color:#64748b;font-size:16px">🏏 Loading…</div></div>
+<script>
+// ══════════════════════════════════════════
+//  SUPABASE CONFIG
+//  → Go to supabase.com (free, email only)
+//  → Create project → SQL Editor → run SQL below
+//  → Settings → API → paste URL + anon key here
+// ══════════════════════════════════════════
+const CFG = {
+  url: "https://hgwgwriiiwfxufafxqul.supabase.co",
+  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhnd2d3cmlpaXdmeHVmYWZ4cXVsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMxMDk2MDEsImV4cCI6MjA4ODY4NTYwMX0.IgOO7R9eJn4uHg2H_vi3CNOqt71V4_RwmREqUw5Gd8g"
+};
+
+/*
+  SQL TO RUN IN SUPABASE SQL EDITOR:
+  -----------------------------------
+  create table if not exists ipl_rooms (
+    id text primary key,
+    state jsonb not null default '{}',
+    updated_at timestamptz default now()
+  );
+  alter table ipl_rooms enable row level security;
+  create policy "open" on ipl_rooms for all using (true) with check (true);
+  alter publication supabase_realtime add table ipl_rooms;
+*/
+
+// ══════════════════════════════════════════
+//  200+ PLAYERS
+// ══════════════════════════════════════════
+const ALL_PLAYERS = [
+  // TIER S
+  {id:1,n:"Virat Kohli",r:"Batsman",c:"India",age:35,base:200,tier:"S",ov:false,bat:{m:237,runs:7263,avg:37.25,sr:130.41,h:8,f:50}},
+  {id:2,n:"Rohit Sharma",r:"Batsman",c:"India",age:37,base:160,tier:"S",ov:false,bat:{m:243,runs:6211,avg:30.25,sr:130.06,h:2,f:43}},
+  {id:3,n:"Jasprit Bumrah",r:"Bowler",c:"India",age:30,base:180,tier:"S",ov:false,bowl:{m:135,w:161,avg:21.56,eco:7.39}},
+  {id:4,n:"Jos Buttler",r:"Batsman/WK",c:"England",age:33,base:140,tier:"S",ov:true,bat:{m:97,runs:3582,avg:43.80,sr:149.65,h:7,f:23}},
+  {id:5,n:"Travis Head",r:"Batsman",c:"Australia",age:30,base:150,tier:"S",ov:true,bat:{m:28,runs:1097,avg:45.70,sr:191.44,h:2,f:7}},
+  {id:6,n:"Rashid Khan",r:"Bowler",c:"Afghanistan",age:25,base:150,tier:"S",ov:true,bowl:{m:104,w:130,avg:19.93,eco:6.72}},
+  {id:7,n:"Pat Cummins",r:"Bowler",c:"Australia",age:31,base:200,tier:"S",ov:true,bowl:{m:59,w:62,avg:28.74,eco:9.01}},
+  {id:8,n:"Andre Russell",r:"All-rounder",c:"West Indies",age:36,base:120,tier:"S",ov:true,bat:{m:116,runs:2462,avg:29.90,sr:179.33,h:0,f:14},bowl:{m:116,w:93,avg:25.1,eco:9.43}},
+  {id:9,n:"Hardik Pandya",r:"All-rounder",c:"India",age:30,base:150,tier:"S",ov:false,bat:{m:122,runs:2526,avg:31.57,sr:148.02,h:0,f:11},bowl:{m:122,w:74,avg:28.4,eco:8.84}},
+  {id:10,n:"Suryakumar Yadav",r:"Batsman",c:"India",age:33,base:160,tier:"S",ov:false,bat:{m:115,runs:3325,avg:32.77,sr:146.15,h:1,f:25}},
+  // TIER A
+  {id:11,n:"KL Rahul",r:"Batsman/WK",c:"India",age:32,base:140,tier:"A",ov:false,bat:{m:132,runs:4163,avg:45.25,sr:134.55,h:4,f:36}},
+  {id:12,n:"Shubman Gill",r:"Batsman",c:"India",age:24,base:120,tier:"A",ov:false,bat:{m:81,runs:2590,avg:38.66,sr:132.10,h:3,f:20}},
+  {id:13,n:"Yashasvi Jaiswal",r:"Batsman",c:"India",age:22,base:120,tier:"A",ov:false,bat:{m:42,runs:1522,avg:40.05,sr:161.14,h:3,f:9}},
+  {id:14,n:"Sanju Samson",r:"Batsman/WK",c:"India",age:29,base:100,tier:"A",ov:false,bat:{m:171,runs:4410,avg:33.41,sr:140.75,h:6,f:25}},
+  {id:15,n:"David Warner",r:"Batsman",c:"Australia",age:37,base:100,tier:"A",ov:true,bat:{m:184,runs:6397,avg:41.27,sr:140.75,h:4,f:59}},
+  {id:16,n:"Glenn Maxwell",r:"All-rounder",c:"Australia",age:35,base:110,tier:"A",ov:true,bat:{m:121,runs:2860,avg:26.96,sr:158.57,h:1,f:18},bowl:{m:121,w:44,avg:32.1,eco:8.56}},
+  {id:17,n:"Ravindra Jadeja",r:"All-rounder",c:"India",age:35,base:120,tier:"A",ov:false,bat:{m:236,runs:2692,avg:26.19,sr:127.26,h:0,f:12},bowl:{m:236,w:164,avg:29.7,eco:7.61}},
+  {id:18,n:"Mohammed Shami",r:"Bowler",c:"India",age:33,base:100,tier:"A",ov:false,bowl:{m:93,w:111,avg:22.82,eco:8.54}},
+  {id:19,n:"Yuzvendra Chahal",r:"Bowler",c:"India",age:33,base:80,tier:"A",ov:false,bowl:{m:175,w:205,avg:22.76,eco:7.72}},
+  {id:20,n:"Kagiso Rabada",r:"Bowler",c:"South Africa",age:29,base:110,tier:"A",ov:true,bowl:{m:77,w:106,avg:21.43,eco:8.34}},
+  {id:21,n:"Ben Stokes",r:"All-rounder",c:"England",age:32,base:160,tier:"A",ov:true,bat:{m:43,runs:920,avg:26.28,sr:131.24,h:0,f:4},bowl:{m:43,w:28,avg:31.5,eco:8.68}},
+  {id:22,n:"Nicholas Pooran",r:"Batsman/WK",c:"West Indies",age:28,base:120,tier:"A",ov:true,bat:{m:65,runs:1560,avg:26.44,sr:152.78,h:0,f:9}},
+  {id:23,n:"Quinton de Kock",r:"Batsman/WK",c:"South Africa",age:31,base:100,tier:"A",ov:true,bat:{m:103,runs:2898,avg:30.50,sr:133.44,h:1,f:21}},
+  {id:24,n:"Kane Williamson",r:"Batsman",c:"New Zealand",age:33,base:90,tier:"A",ov:true,bat:{m:78,runs:2283,avg:35.67,sr:120.71,h:1,f:20}},
+  {id:25,n:"Rishabh Pant",r:"Batsman/WK",c:"India",age:26,base:160,tier:"A",ov:false,bat:{m:111,runs:3284,avg:35.26,sr:148.84,h:1,f:18}},
+  // TIER B
+  {id:26,n:"Faf du Plessis",r:"Batsman",c:"South Africa",age:39,base:70,tier:"B",ov:true,bat:{m:177,runs:5096,avg:34.66,sr:133.49,h:2,f:44}},
+  {id:27,n:"Axar Patel",r:"All-rounder",c:"India",age:30,base:90,tier:"B",ov:false,bat:{m:116,runs:964,avg:19.67,sr:135.91,h:0,f:3},bowl:{m:116,w:104,avg:27.1,eco:7.34}},
+  {id:28,n:"Kuldeep Yadav",r:"Bowler",c:"India",age:29,base:90,tier:"B",ov:false,bowl:{m:86,w:104,avg:22.65,eco:7.87}},
+  {id:29,n:"Trent Boult",r:"Bowler",c:"New Zealand",age:34,base:90,tier:"B",ov:true,bowl:{m:93,w:108,avg:23.14,eco:7.97}},
+  {id:30,n:"Arshdeep Singh",r:"Bowler",c:"India",age:25,base:80,tier:"B",ov:false,bowl:{m:65,w:89,avg:23.55,eco:8.53}},
+  {id:31,n:"Washington Sundar",r:"All-rounder",c:"India",age:24,base:80,tier:"B",ov:false,bat:{m:75,runs:732,avg:24.40,sr:131.65,h:0,f:3},bowl:{m:75,w:55,avg:30.2,eco:6.99}},
+  {id:32,n:"Deepak Chahar",r:"Bowler",c:"India",age:31,base:70,tier:"B",ov:false,bowl:{m:81,w:96,avg:21.52,eco:7.74}},
+  {id:33,n:"Ishan Kishan",r:"Batsman/WK",c:"India",age:25,base:80,tier:"B",ov:false,bat:{m:105,runs:2644,avg:27.54,sr:136.03,h:1,f:14}},
+  {id:34,n:"Shreyas Iyer",r:"Batsman",c:"India",age:29,base:100,tier:"B",ov:false,bat:{m:115,runs:3122,avg:31.53,sr:124.92,h:1,f:22}},
+  {id:35,n:"Deepak Hooda",r:"All-rounder",c:"India",age:28,base:60,tier:"B",ov:false,bat:{m:74,runs:1332,avg:23.35,sr:144.31,h:0,f:8},bowl:{m:74,w:18,avg:40.5,eco:8.23}},
+  {id:36,n:"Tilak Varma",r:"Batsman",c:"India",age:21,base:80,tier:"B",ov:false,bat:{m:44,runs:1147,avg:36.99,sr:142.77,h:0,f:9}},
+  {id:37,n:"Rinku Singh",r:"Batsman",c:"India",age:26,base:70,tier:"B",ov:false,bat:{m:38,runs:808,avg:44.88,sr:150.74,h:0,f:5}},
+  {id:38,n:"Shimron Hetmyer",r:"Batsman",c:"West Indies",age:27,base:70,tier:"B",ov:true,bat:{m:74,runs:1373,avg:27.46,sr:148.86,h:0,f:8}},
+  {id:39,n:"Liam Livingstone",r:"All-rounder",c:"England",age:31,base:80,tier:"B",ov:true,bat:{m:33,runs:614,avg:22.00,sr:165.22,h:1,f:3},bowl:{m:33,w:15,avg:39.1,eco:9.14}},
+  {id:40,n:"Sam Curran",r:"All-rounder",c:"England",age:26,base:90,tier:"B",ov:true,bat:{m:73,runs:868,avg:17.70,sr:137.34,h:0,f:3},bowl:{m:73,w:83,avg:23.89,eco:9.01}},
+  {id:41,n:"Moeen Ali",r:"All-rounder",c:"England",age:36,base:70,tier:"B",ov:true,bat:{m:95,runs:1534,avg:21.30,sr:148.74,h:0,f:6},bowl:{m:95,w:73,avg:31.5,eco:8.15}},
+  {id:42,n:"Marcus Stoinis",r:"All-rounder",c:"Australia",age:34,base:80,tier:"B",ov:true,bat:{m:78,runs:1466,avg:26.28,sr:140.80,h:0,f:9},bowl:{m:78,w:41,avg:31.6,eco:9.12}},
+  {id:43,n:"Mitchell Marsh",r:"All-rounder",c:"Australia",age:32,base:100,tier:"B",ov:true,bat:{m:49,runs:1162,avg:29.92,sr:149.74,h:0,f:8},bowl:{m:49,w:26,avg:39.7,eco:9.68}},
+  {id:44,n:"Mayank Agarwal",r:"Batsman",c:"India",age:33,base:60,tier:"B",ov:false,bat:{m:114,runs:2971,avg:28.77,sr:142.00,h:1,f:18}},
+  {id:45,n:"Devdutt Padikkal",r:"Batsman",c:"India",age:23,base:60,tier:"B",ov:false,bat:{m:68,runs:1848,avg:30.79,sr:127.40,h:0,f:16}},
+  {id:46,n:"Prithvi Shaw",r:"Batsman",c:"India",age:24,base:60,tier:"B",ov:false,bat:{m:67,runs:1588,avg:24.81,sr:152.35,h:0,f:9}},
+  {id:47,n:"Ruturaj Gaikwad",r:"Batsman",c:"India",age:27,base:80,tier:"B",ov:false,bat:{m:78,runs:2296,avg:36.44,sr:135.61,h:1,f:17}},
+  {id:48,n:"Wriddhiman Saha",r:"Batsman/WK",c:"India",age:39,base:40,tier:"B",ov:false,bat:{m:175,runs:2427,avg:22.67,sr:134.40,h:0,f:13}},
+  {id:49,n:"Dinesh Karthik",r:"Batsman/WK",c:"India",age:38,base:50,tier:"B",ov:false,bat:{m:257,runs:4842,avg:25.35,sr:135.53,h:0,f:24}},
+  {id:50,n:"MS Dhoni",r:"Batsman/WK",c:"India",age:42,base:120,tier:"B",ov:false,bat:{m:264,runs:5082,avg:38.09,sr:135.92,h:0,f:24}},
+  // TIER C
+  {id:51,n:"Shardul Thakur",r:"All-rounder",c:"India",age:32,base:60,tier:"C",ov:false,bat:{m:87,runs:586,avg:18.93,sr:135.64,h:0,f:1},bowl:{m:87,w:96,avg:27.3,eco:9.50}},
+  {id:52,n:"T Natarajan",r:"Bowler",c:"India",age:32,base:40,tier:"C",ov:false,bowl:{m:56,w:67,avg:26.98,eco:8.83}},
+  {id:53,n:"Mohit Sharma",r:"Bowler",c:"India",age:34,base:40,tier:"C",ov:false,bowl:{m:97,w:107,avg:26.64,eco:8.95}},
+  {id:54,n:"Harshal Patel",r:"Bowler",c:"India",age:33,base:50,tier:"C",ov:false,bowl:{m:76,w:111,avg:20.82,eco:8.61}},
+  {id:55,n:"Avesh Khan",r:"Bowler",c:"India",age:27,base:40,tier:"C",ov:false,bowl:{m:57,w:60,avg:27.55,eco:9.14}},
+  {id:56,n:"Umesh Yadav",r:"Bowler",c:"India",age:36,base:40,tier:"C",ov:false,bowl:{m:159,w:176,avg:26.20,eco:9.22}},
+  {id:57,n:"Bhuvneshwar Kumar",r:"Bowler",c:"India",age:34,base:60,tier:"C",ov:false,bowl:{m:177,w:180,avg:26.37,eco:7.74}},
+  {id:58,n:"Prasidh Krishna",r:"Bowler",c:"India",age:28,base:50,tier:"C",ov:false,bowl:{m:49,w:52,avg:30.87,eco:9.42}},
+  {id:59,n:"Sandeep Sharma",r:"Bowler",c:"India",age:31,base:40,tier:"C",ov:false,bowl:{m:120,w:127,avg:25.49,eco:7.99}},
+  {id:60,n:"Anrich Nortje",r:"Bowler",c:"South Africa",age:30,base:80,tier:"C",ov:true,bowl:{m:46,w:57,avg:23.33,eco:8.60}},
+  {id:61,n:"Chris Jordan",r:"Bowler",c:"England",age:35,base:50,tier:"C",ov:true,bowl:{m:67,w:73,avg:27.56,eco:9.44}},
+  {id:62,n:"Murugan Ashwin",r:"Bowler",c:"India",age:33,base:30,tier:"C",ov:false,bowl:{m:67,w:68,avg:27.52,eco:7.88}},
+  {id:63,n:"Jaydev Unadkat",r:"Bowler",c:"India",age:32,base:40,tier:"C",ov:false,bowl:{m:87,w:81,avg:30.18,eco:8.93}},
+  {id:64,n:"Rahul Tewatia",r:"All-rounder",c:"India",age:30,base:50,tier:"C",ov:false,bat:{m:72,runs:797,avg:22.77,sr:137.10,h:0,f:3},bowl:{m:72,w:23,avg:43.2,eco:8.31}},
+  {id:65,n:"Shivam Dube",r:"All-rounder",c:"India",age:30,base:60,tier:"C",ov:false,bat:{m:75,runs:1048,avg:22.51,sr:149.50,h:0,f:5},bowl:{m:75,w:11,avg:49.6,eco:9.78}},
+  {id:66,n:"Karn Sharma",r:"Bowler",c:"India",age:35,base:30,tier:"C",ov:false,bowl:{m:72,w:68,avg:31.18,eco:8.34}},
+  {id:67,n:"Piyush Chawla",r:"Bowler",c:"India",age:35,base:30,tier:"C",ov:false,bowl:{m:192,w:192,avg:28.48,eco:8.01}},
+  {id:68,n:"Rovman Powell",r:"Batsman",c:"West Indies",age:29,base:60,tier:"C",ov:true,bat:{m:41,runs:842,avg:24.76,sr:169.47,h:0,f:4}},
+  {id:69,n:"Odean Smith",r:"All-rounder",c:"West Indies",age:28,base:40,tier:"C",ov:true,bat:{m:18,runs:178,avg:17.80,sr:153.44,h:0,f:0},bowl:{m:18,w:18,avg:29.5,eco:9.82}},
+  {id:70,n:"Lockie Ferguson",r:"Bowler",c:"New Zealand",age:32,base:70,tier:"C",ov:true,bowl:{m:63,w:81,avg:22.71,eco:8.53}},
+  {id:71,n:"Adam Zampa",r:"Bowler",c:"Australia",age:31,base:60,tier:"C",ov:true,bowl:{m:25,w:17,avg:35.47,eco:8.33}},
+  {id:72,n:"Matthew Wade",r:"Batsman/WK",c:"Australia",age:36,base:50,tier:"C",ov:true,bat:{m:43,runs:745,avg:18.62,sr:134.84,h:0,f:5}},
+  {id:73,n:"Quinton de Kock",r:"Batsman/WK",c:"South Africa",age:31,base:100,tier:"C",ov:true,bat:{m:103,runs:2898,avg:30.50,sr:133.44,h:1,f:21}},
+  {id:74,n:"Reece Topley",r:"Bowler",c:"England",age:30,base:50,tier:"C",ov:true,bowl:{m:23,w:22,avg:25.77,eco:8.82}},
+  {id:75,n:"Wanindu Hasaranga",r:"All-rounder",c:"Sri Lanka",age:26,base:90,tier:"C",ov:true,bat:{m:49,runs:363,avg:15.12,sr:139.38,h:0,f:1},bowl:{m:49,w:65,avg:19.93,eco:7.74}},
+  {id:76,n:"Dushmantha Chameera",r:"Bowler",c:"Sri Lanka",age:31,base:40,tier:"C",ov:true,bowl:{m:25,w:22,avg:30.77,eco:9.40}},
+  {id:77,n:"Matheesha Pathirana",r:"Bowler",c:"Sri Lanka",age:21,base:50,tier:"C",ov:true,bowl:{m:27,w:35,avg:18.97,eco:7.79}},
+  {id:78,n:"Akeal Hosein",r:"Bowler",c:"West Indies",age:29,base:40,tier:"C",ov:true,bowl:{m:29,w:28,avg:27.07,eco:7.40}},
+  {id:79,n:"Alzarri Joseph",r:"Bowler",c:"West Indies",age:27,base:60,tier:"C",ov:true,bowl:{m:36,w:42,avg:24.97,eco:9.33}},
+  {id:80,n:"Romario Shepherd",r:"All-rounder",c:"West Indies",age:29,base:40,tier:"C",ov:true,bat:{m:22,runs:235,avg:17.69,sr:168.34,h:0,f:1},bowl:{m:22,w:22,avg:27.5,eco:9.68}},
+  // MORE INDIAN PLAYERS
+  {id:81,n:"Ambati Rayudu",r:"Batsman",c:"India",age:38,base:40,tier:"C",ov:false,bat:{m:195,runs:4349,avg:28.33,sr:126.65,h:0,f:27}},
+  {id:82,n:"Suresh Raina",r:"All-rounder",c:"India",age:37,base:50,tier:"C",ov:false,bat:{m:205,runs:5528,avg:32.52,sr:136.74,h:1,f:38},bowl:{m:205,w:36,avg:41.2,eco:7.17}},
+  {id:83,n:"Yusuf Pathan",r:"All-rounder",c:"India",age:41,base:30,tier:"C",ov:false,bat:{m:174,runs:3204,avg:28.60,sr:146.34,h:1,f:15},bowl:{m:174,w:59,avg:35.0,eco:8.30}},
+  {id:84,n:"Robin Uthappa",r:"Batsman/WK",c:"India",age:38,base:30,tier:"C",ov:false,bat:{m:205,runs:4952,avg:27.37,sr:130.39,h:0,f:31}},
+  {id:85,n:"Manish Pandey",r:"Batsman",c:"India",age:34,base:40,tier:"C",ov:false,bat:{m:175,runs:3889,avg:30.07,sr:120.69,h:1,f:26}},
+  {id:86,n:"Kedar Jadhav",r:"All-rounder",c:"India",age:39,base:30,tier:"C",ov:false,bat:{m:107,runs:1990,avg:26.53,sr:129.63,h:0,f:9},bowl:{m:107,w:28,avg:40.9,eco:7.92}},
+  {id:87,n:"Nitish Rana",r:"Batsman",c:"India",age:29,base:50,tier:"C",ov:false,bat:{m:99,runs:2143,avg:24.63,sr:135.02,h:0,f:11}},
+  {id:88,n:"Anmolpreet Singh",r:"Batsman",c:"India",age:25,base:20,tier:"C",ov:false,bat:{m:14,runs:211,avg:16.23,sr:130.24,h:0,f:0}},
+  {id:89,n:"Abhishek Sharma",r:"All-rounder",c:"India",age:23,base:40,tier:"C",ov:false,bat:{m:36,runs:706,avg:22.06,sr:156.31,h:0,f:3},bowl:{m:36,w:10,avg:44.1,eco:8.85}},
+  {id:90,n:"Rajat Patidar",r:"Batsman",c:"India",age:30,base:50,tier:"C",ov:false,bat:{m:35,runs:809,avg:27.89,sr:149.35,h:1,f:3}},
+  {id:91,n:"Sarfaraz Khan",r:"Batsman",c:"India",age:26,base:40,tier:"C",ov:false,bat:{m:24,runs:427,avg:26.68,sr:141.06,h:0,f:2}},
+  {id:92,n:"Yash Dayal",r:"Bowler",c:"India",age:26,base:30,tier:"C",ov:false,bowl:{m:29,w:28,avg:31.07,eco:9.55}},
+  {id:93,n:"Akash Deep",r:"Bowler",c:"India",age:27,base:30,tier:"C",ov:false,bowl:{m:25,w:28,avg:24.50,eco:8.40}},
+  {id:94,n:"Tushar Deshpande",r:"Bowler",c:"India",age:29,base:20,tier:"C",ov:false,bowl:{m:22,w:23,avg:29.09,eco:9.67}},
+  {id:95,n:"Daryl Mitchell",r:"All-rounder",c:"New Zealand",age:32,base:60,tier:"C",ov:true,bat:{m:31,runs:582,avg:25.30,sr:139.71,h:0,f:4},bowl:{m:31,w:11,avg:41.2,eco:9.34}},
+  {id:96,n:"Devon Conway",r:"Batsman/WK",c:"New Zealand",age:32,base:70,tier:"C",ov:true,bat:{m:45,runs:1198,avg:30.71,sr:127.23,h:0,f:11}},
+  {id:97,n:"Mark Wood",r:"Bowler",c:"England",age:34,base:80,tier:"C",ov:true,bowl:{m:31,w:42,avg:20.50,eco:8.84}},
+  {id:98,n:"Harry Brook",r:"Batsman",c:"England",age:25,base:90,tier:"C",ov:true,bat:{m:16,runs:365,avg:30.41,sr:156.83,h:0,f:3}},
+  {id:99,n:"Will Jacks",r:"All-rounder",c:"England",age:25,base:60,tier:"C",ov:true,bat:{m:18,runs:378,avg:25.20,sr:171.81,h:0,f:2},bowl:{m:18,w:9,avg:35.4,eco:8.76}},
+  {id:100,n:"Phil Salt",r:"Batsman/WK",c:"England",age:27,base:70,tier:"C",ov:true,bat:{m:31,runs:875,avg:30.17,sr:152.61,h:0,f:7}},
+  // MORE OVERSEAS
+  {id:101,n:"Rilee Rossouw",r:"Batsman",c:"South Africa",age:34,base:60,tier:"C",ov:true,bat:{m:32,runs:822,avg:31.61,sr:154.22,h:1,f:5}},
+  {id:102,n:"Tristan Stubbs",r:"Batsman",c:"South Africa",age:24,base:50,tier:"C",ov:true,bat:{m:19,runs:348,avg:24.85,sr:142.62,h:0,f:2}},
+  {id:103,n:"Gerald Coetzee",r:"Bowler",c:"South Africa",age:24,base:50,tier:"C",ov:true,bowl:{m:15,w:20,avg:23.75,eco:9.13}},
+  {id:104,n:"Nandre Burger",r:"Bowler",c:"South Africa",age:26,base:30,tier:"C",ov:true,bowl:{m:10,w:12,avg:24.16,eco:8.80}},
+  {id:105,n:"Mitchell Santner",r:"All-rounder",c:"New Zealand",age:31,base:50,tier:"C",ov:true,bat:{m:41,runs:420,avg:15.55,sr:124.26,h:0,f:1},bowl:{m:41,w:42,avg:28.09,eco:7.76}},
+  {id:106,n:"Finn Allen",r:"Batsman",c:"New Zealand",age:25,base:60,tier:"C",ov:true,bat:{m:31,runs:713,avg:24.58,sr:162.33,h:0,f:3}},
+  {id:107,n:"Michael Bracewell",r:"All-rounder",c:"New Zealand",age:30,base:40,tier:"C",ov:true,bat:{m:23,runs:336,avg:19.76,sr:147.36,h:0,f:2},bowl:{m:23,w:14,avg:37.5,eco:8.21}},
+  {id:108,n:"Fazalhaq Farooqi",r:"Bowler",c:"Afghanistan",age:24,base:50,tier:"C",ov:true,bowl:{m:36,w:50,avg:20.48,eco:8.37}},
+  {id:109,n:"Noor Ahmad",r:"Bowler",c:"Afghanistan",age:18,base:40,tier:"C",ov:true,bowl:{m:21,w:27,avg:21.74,eco:7.73}},
+  {id:110,n:"Mohammad Nabi",r:"All-rounder",c:"Afghanistan",age:38,base:50,tier:"C",ov:true,bat:{m:64,runs:783,avg:18.64,sr:131.42,h:0,f:3},bowl:{m:64,w:54,avg:29.07,eco:7.55}},
+  {id:111,n:"Ibrahim Zadran",r:"Batsman",c:"Afghanistan",age:22,base:30,tier:"C",ov:true,bat:{m:22,runs:461,avg:23.05,sr:128.40,h:0,f:3}},
+  {id:112,n:"Azmatullah Omarzai",r:"All-rounder",c:"Afghanistan",age:23,base:40,tier:"C",ov:true,bat:{m:28,runs:481,avg:21.86,sr:139.24,h:0,f:2},bowl:{m:28,w:17,avg:34.5,eco:8.85}},
+  {id:113,n:"Naveen ul Haq",r:"Bowler",c:"Afghanistan",age:24,base:40,tier:"C",ov:true,bowl:{m:31,w:35,avg:27.23,eco:8.97}},
+  {id:114,n:"Tim David",r:"Batsman",c:"Singapore",age:28,base:80,tier:"C",ov:true,bat:{m:43,runs:872,avg:32.29,sr:157.10,h:0,f:6}},
+  {id:115,n:"Adam Milne",r:"Bowler",c:"New Zealand",age:32,base:40,tier:"C",ov:true,bowl:{m:26,w:27,avg:27.29,eco:9.15}},
+  // MORE BATTING ALLROUNDERS
+  {id:116,n:"Abhimanyu Easwaran",r:"Batsman",c:"India",age:28,base:20,tier:"C",ov:false,bat:{m:12,runs:182,avg:18.20,sr:121.33,h:0,f:0}},
+  {id:117,n:"N Jagadeesan",r:"Batsman/WK",c:"India",age:27,base:20,tier:"C",ov:false,bat:{m:21,runs:389,avg:24.31,sr:128.81,h:0,f:3}},
+  {id:118,n:"Shashank Singh",r:"Batsman",c:"India",age:31,base:20,tier:"C",ov:false,bat:{m:18,runs:285,avg:28.50,sr:152.40,h:0,f:2}},
+  {id:119,n:"Ashutosh Sharma",r:"Batsman",c:"India",age:24,base:20,tier:"C",ov:false,bat:{m:10,runs:183,avg:26.14,sr:165.76,h:0,f:1}},
+  {id:120,n:"Sai Sudharsan",r:"Batsman",c:"India",age:22,base:40,tier:"C",ov:false,bat:{m:29,runs:714,avg:34.00,sr:131.98,h:0,f:7}},
+  {id:121,n:"Virat Singh",r:"Batsman",c:"India",age:26,base:20,tier:"C",ov:false,bat:{m:13,runs:190,avg:19.00,sr:138.68,h:0,f:1}},
+  {id:122,n:"Riyan Parag",r:"All-rounder",c:"India",age:22,base:40,tier:"C",ov:false,bat:{m:56,runs:987,avg:23.50,sr:141.25,h:0,f:6},bowl:{m:56,w:12,avg:42.5,eco:8.11}},
+  {id:123,n:"Mohsin Khan",r:"Bowler",c:"India",age:24,base:30,tier:"C",ov:false,bowl:{m:27,w:31,avg:20.74,eco:7.57}},
+  {id:124,n:"Ravi Bishnoi",r:"Bowler",c:"India",age:24,base:40,tier:"C",ov:false,bowl:{m:47,w:55,avg:24.03,eco:8.26}},
+  {id:125,n:"Harpreet Brar",r:"All-rounder",c:"India",age:27,base:20,tier:"C",ov:false,bat:{m:30,runs:213,avg:15.21,sr:118.33,h:0,f:0},bowl:{m:30,w:29,avg:27.55,eco:7.84}},
+  // INTERNATIONAL STARS
+  {id:126,n:"David Miller",r:"Batsman",c:"South Africa",age:34,base:70,tier:"B",ov:true,bat:{m:78,runs:1851,avg:34.27,sr:141.14,h:0,f:12}},
+  {id:127,n:"Temba Bavuma",r:"Batsman",c:"South Africa",age:34,base:50,tier:"C",ov:true,bat:{m:30,runs:520,avg:20.00,sr:118.44,h:0,f:3}},
+  {id:128,n:"Heinrich Klaasen",r:"Batsman/WK",c:"South Africa",age:32,base:100,tier:"A",ov:true,bat:{m:62,runs:1741,avg:39.56,sr:157.21,h:0,f:13}},
+  {id:129,n:"Keshav Maharaj",r:"Bowler",c:"South Africa",age:33,base:60,tier:"C",ov:true,bowl:{m:28,w:24,avg:32.50,eco:7.89}},
+  {id:130,n:"Tabraiz Shamsi",r:"Bowler",c:"South Africa",age:33,base:50,tier:"C",ov:true,bowl:{m:36,w:42,avg:23.88,eco:7.84}},
+  {id:131,n:"Lungi Ngidi",r:"Bowler",c:"South Africa",age:28,base:60,tier:"C",ov:true,bowl:{m:37,w:45,avg:25.64,eco:9.07}},
+  {id:132,n:"Rassie van der Dussen",r:"Batsman",c:"South Africa",age:34,base:60,tier:"C",ov:true,bat:{m:41,runs:1024,avg:34.13,sr:131.61,h:0,f:7}},
+  {id:133,n:"Aiden Markram",r:"Batsman",c:"South Africa",age:29,base:70,tier:"C",ov:true,bat:{m:42,runs:1009,avg:27.27,sr:144.43,h:0,f:7}},
+  {id:134,n:"Dawid Malan",r:"Batsman",c:"England",age:36,base:50,tier:"C",ov:true,bat:{m:30,runs:803,avg:31.65,sr:126.37,h:0,f:7}},
+  {id:135,n:"Jason Roy",r:"Batsman",c:"England",age:33,base:60,tier:"C",ov:true,bat:{m:44,runs:1019,avg:24.26,sr:144.75,h:0,f:6}},
+  {id:136,n:"Adil Rashid",r:"Bowler",c:"England",age:36,base:60,tier:"C",ov:true,bowl:{m:46,w:44,avg:31.20,eco:8.00}},
+  {id:137,n:"Chris Woakes",r:"All-rounder",c:"England",age:35,base:60,tier:"C",ov:true,bat:{m:36,runs:333,avg:15.85,sr:121.10,h:0,f:1},bowl:{m:36,w:38,avg:27.28,eco:8.73}},
+  {id:138,n:"Dawid Malan",r:"Batsman",c:"England",age:36,base:50,tier:"C",ov:true,bat:{m:30,runs:803,avg:31.65,sr:126.37,h:0,f:7}},
+  {id:139,n:"Cameron Green",r:"All-rounder",c:"Australia",age:25,base:70,tier:"C",ov:true,bat:{m:27,runs:560,avg:24.34,sr:148.80,h:0,f:3},bowl:{m:27,w:15,avg:39.8,eco:9.48}},
+  {id:140,n:"Josh Inglis",r:"Batsman/WK",c:"Australia",age:28,base:60,tier:"C",ov:true,bat:{m:22,runs:498,avg:27.66,sr:141.47,h:0,f:4}},
+  {id:141,n:"Spencer Johnson",r:"Bowler",c:"Australia",age:27,base:50,tier:"C",ov:true,bowl:{m:16,w:23,avg:21.13,eco:8.93}},
+  {id:142,n:"Matthew Short",r:"All-rounder",c:"Australia",age:27,base:40,tier:"C",ov:true,bat:{m:20,runs:381,avg:22.41,sr:144.13,h:0,f:2},bowl:{m:20,w:7,avg:44.5,eco:8.90}},
+  {id:143,n:"Rachin Ravindra",r:"All-rounder",c:"New Zealand",age:24,base:70,tier:"C",ov:true,bat:{m:29,runs:654,avg:26.16,sr:145.87,h:0,f:5},bowl:{m:29,w:9,avg:42.1,eco:8.44}},
+  {id:144,n:"Glenn Phillips",r:"Batsman",c:"New Zealand",age:27,base:60,tier:"C",ov:true,bat:{m:47,runs:1048,avg:24.90,sr:147.54,h:0,f:8}},
+  {id:145,n:"Ish Sodhi",r:"Bowler",c:"New Zealand",age:31,base:50,tier:"C",ov:true,bowl:{m:50,w:51,avg:30.39,eco:8.52}},
+  {id:146,n:"Ben Sears",r:"Bowler",c:"New Zealand",age:27,base:30,tier:"C",ov:true,bowl:{m:12,w:17,avg:20.53,eco:8.74}},
+  {id:147,n:"Jimmy Neesham",r:"All-rounder",c:"New Zealand",age:33,base:40,tier:"C",ov:true,bat:{m:63,runs:682,avg:17.48,sr:148.36,h:0,f:2},bowl:{m:63,w:51,avg:31.64,eco:9.12}},
+  {id:148,n:"Kyle Mayers",r:"All-rounder",c:"West Indies",age:31,base:50,tier:"C",ov:true,bat:{m:32,runs:545,avg:18.79,sr:133.90,h:0,f:2},bowl:{m:32,w:11,avg:38.2,eco:9.07}},
+  {id:149,n:"Brandon King",r:"Batsman",c:"West Indies",age:28,base:40,tier:"C",ov:true,bat:{m:38,runs:805,avg:23.67,sr:134.22,h:0,f:5}},
+  {id:150,n:"Shai Hope",r:"Batsman/WK",c:"West Indies",age:30,base:50,tier:"C",ov:true,bat:{m:57,runs:1116,avg:22.67,sr:115.61,h:0,f:7}},
+  {id:151,n:"Jason Holder",r:"All-rounder",c:"West Indies",age:32,base:70,tier:"B",ov:true,bat:{m:66,runs:638,avg:14.86,sr:120.83,h:0,f:2},bowl:{m:66,w:76,avg:23.12,eco:7.95}},
+  {id:152,n:"Shamar Joseph",r:"Bowler",c:"West Indies",age:24,base:40,tier:"C",ov:true,bowl:{m:15,w:18,avg:26.55,eco:9.20}},
+  {id:153,n:"Pathum Nissanka",r:"Batsman",c:"Sri Lanka",age:25,base:50,tier:"C",ov:true,bat:{m:36,runs:889,avg:26.14,sr:131.26,h:0,f:8}},
+  {id:154,n:"Kusal Mendis",r:"Batsman/WK",c:"Sri Lanka",age:29,base:60,tier:"C",ov:true,bat:{m:75,runs:1685,avg:25.53,sr:134.16,h:0,f:11}},
+  {id:155,n:"Charith Asalanka",r:"Batsman",c:"Sri Lanka",age:26,base:40,tier:"C",ov:true,bat:{m:48,runs:1015,avg:24.75,sr:136.60,h:0,f:6}},
+  {id:156,n:"Maheesh Theekshana",r:"Bowler",c:"Sri Lanka",age:24,base:50,tier:"C",ov:true,bowl:{m:37,w:44,avg:24.04,eco:8.11}},
+  {id:157,n:"Dilshan Madushanka",r:"Bowler",c:"Sri Lanka",age:23,base:40,tier:"C",ov:true,bowl:{m:23,w:31,avg:22.06,eco:8.47}},
+  {id:158,n:"Nuwan Thushara",r:"Bowler",c:"Sri Lanka",age:28,base:30,tier:"C",ov:true,bowl:{m:18,w:20,avg:26.80,eco:9.12}},
+  {id:159,n:"Litton Das",r:"Batsman/WK",c:"Bangladesh",age:29,base:40,tier:"C",ov:true,bat:{m:57,runs:1157,avg:22.25,sr:127.57,h:0,f:7}},
+  {id:160,n:"Shakib Al Hasan",r:"All-rounder",c:"Bangladesh",age:37,base:60,tier:"C",ov:true,bat:{m:119,runs:2239,avg:21.52,sr:127.10,h:0,f:9},bowl:{m:119,w:144,avg:20.66,eco:6.94}},
+  {id:161,n:"Mustafizur Rahman",r:"Bowler",c:"Bangladesh",age:28,base:60,tier:"C",ov:true,bowl:{m:79,w:99,avg:22.25,eco:8.03}},
+  {id:162,n:"Taskin Ahmed",r:"Bowler",c:"Bangladesh",age:29,base:50,tier:"C",ov:true,bowl:{m:72,w:82,avg:26.54,eco:8.93}},
+  {id:163,n:"Tanzim Hasan Sakib",r:"Bowler",c:"Bangladesh",age:23,base:30,tier:"C",ov:true,bowl:{m:19,w:26,avg:20.07,eco:8.68}},
+  {id:164,n:"Towhid Hridoy",r:"Batsman",c:"Bangladesh",age:23,base:30,tier:"C",ov:true,bat:{m:26,runs:521,avg:24.80,sr:130.00,h:0,f:3}},
+  {id:165,n:"Mohammad Rizwan",r:"Batsman/WK",c:"Pakistan",age:31,base:80,tier:"B",ov:true,bat:{m:82,runs:2821,avg:46.24,sr:125.67,h:0,f:28}},
+  {id:166,n:"Babar Azam",r:"Batsman",c:"Pakistan",age:29,base:100,tier:"B",ov:true,bat:{m:99,runs:3717,avg:43.22,sr:130.03,h:3,f:29}},
+  {id:167,n:"Shadab Khan",r:"All-rounder",c:"Pakistan",age:25,base:60,tier:"C",ov:true,bat:{m:63,runs:711,avg:17.77,sr:131.90,h:0,f:2},bowl:{m:63,w:73,avg:23.47,eco:7.71}},
+  {id:168,n:"Shaheen Afridi",r:"Bowler",c:"Pakistan",age:24,base:80,tier:"B",ov:true,bowl:{m:56,w:67,avg:24.76,eco:8.32}},
+  {id:169,n:"Naseem Shah",r:"Bowler",c:"Pakistan",age:21,base:60,tier:"C",ov:true,bowl:{m:34,w:42,avg:24.47,eco:9.15}},
+  {id:170,n:"Haris Rauf",r:"Bowler",c:"Pakistan",age:30,base:60,tier:"C",ov:true,bowl:{m:55,w:66,avg:25.95,eco:9.25}},
+  {id:171,n:"Iftikhar Ahmed",r:"All-rounder",c:"Pakistan",age:34,base:40,tier:"C",ov:true,bat:{m:51,runs:872,avg:22.35,sr:138.09,h:0,f:4},bowl:{m:51,w:15,avg:43.5,eco:8.73}},
+  {id:172,n:"Fakhar Zaman",r:"Batsman",c:"Pakistan",age:33,base:50,tier:"C",ov:true,bat:{m:77,runs:2247,avg:32.57,sr:134.21,h:3,f:12}},
+  {id:173,n:"Sikandar Raza",r:"All-rounder",c:"Zimbabwe",age:37,base:40,tier:"C",ov:true,bat:{m:68,runs:1293,avg:22.68,sr:134.69,h:0,f:6},bowl:{m:68,w:53,avg:28.57,eco:7.87}},
+  {id:174,n:"Ryan Burl",r:"All-rounder",c:"Zimbabwe",age:29,base:30,tier:"C",ov:true,bat:{m:42,runs:529,avg:16.53,sr:128.00,h:0,f:2},bowl:{m:42,w:33,avg:32.5,eco:8.30}},
+  {id:175,n:"Paul Stirling",r:"Batsman",c:"Ireland",age:33,base:30,tier:"C",ov:true,bat:{m:80,runs:1832,avg:24.09,sr:131.65,h:1,f:11}},
+  {id:176,n:"Lorcan Tucker",r:"Batsman/WK",c:"Ireland",age:27,base:20,tier:"C",ov:true,bat:{m:38,runs:709,avg:22.15,sr:126.60,h:0,f:4}},
+  {id:177,n:"George Linde",r:"All-rounder",c:"South Africa",age:30,base:30,tier:"C",ov:true,bat:{m:14,runs:168,avg:18.67,sr:137.70,h:0,f:0},bowl:{m:14,w:12,avg:27.9,eco:7.43}},
+  {id:178,n:"Zubayr Hamza",r:"Batsman",c:"South Africa",age:29,base:20,tier:"C",ov:true,bat:{m:8,runs:115,avg:19.16,sr:120.83,h:0,f:0}},
+  {id:179,n:"Kushal Bhurtel",r:"Batsman",c:"Nepal",age:21,base:20,tier:"C",ov:true,bat:{m:14,runs:312,avg:28.36,sr:135.06,h:0,f:2}},
+  {id:180,n:"Dipendra Singh Airee",r:"All-rounder",c:"Nepal",age:26,base:20,tier:"C",ov:true,bat:{m:18,runs:382,avg:27.28,sr:145.23,h:0,f:3},bowl:{m:18,w:7,avg:41.5,eco:8.90}},
+  // DOMESTIC STARS
+  {id:181,n:"Anrich Nortje",r:"Bowler",c:"South Africa",age:30,base:80,tier:"B",ov:true,bowl:{m:46,w:57,avg:23.33,eco:8.60}},
+  {id:182,n:"Sunil Narine",r:"All-rounder",c:"West Indies",age:35,base:100,tier:"A",ov:true,bat:{m:162,runs:1571,avg:17.30,sr:155.39,h:0,f:4},bowl:{m:162,w:196,avg:24.35,eco:6.68}},
+  {id:183,n:"Brendon McCullum",r:"Batsman",c:"New Zealand",age:42,base:20,tier:"C",ov:true,bat:{m:109,runs:2140,avg:22.08,sr:136.11,h:2,f:9}},
+  {id:184,n:"AB de Villiers",r:"Batsman/WK",c:"South Africa",age:40,base:50,tier:"C",ov:true,bat:{m:184,runs:5162,avg:39.71,sr:151.68,h:3,f:33}},
+  {id:185,n:"Chris Gayle",r:"Batsman",c:"West Indies",age:44,base:50,tier:"C",ov:true,bat:{m:142,runs:4965,avg:40.36,sr:148.96,h:6,f:30}},
+  {id:186,n:"Sachin Tendulkar",r:"Batsman",c:"India",age:50,base:100,tier:"B",ov:false,bat:{m:78,runs:2334,avg:34.83,sr:119.82,h:1,f:13}},
+  {id:187,n:"Gautam Gambhir",r:"Batsman",c:"India",age:42,base:30,tier:"C",ov:false,bat:{m:154,runs:4217,avg:31.23,sr:123.89,h:0,f:36}},
+  {id:188,n:"Yuvraj Singh",r:"All-rounder",c:"India",age:42,base:60,tier:"C",ov:false,bat:{m:132,runs:2750,avg:33.94,sr:130.26,h:0,f:11},bowl:{m:132,w:28,avg:34.8,eco:8.02}},
+  {id:189,n:"Harbhajan Singh",r:"Bowler",c:"India",age:43,base:30,tier:"C",ov:false,bowl:{m:163,w:150,avg:29.60,eco:7.05}},
+  {id:190,n:"Zaheer Khan",r:"Bowler",c:"India",age:45,base:30,tier:"C",ov:false,bowl:{m:100,w:102,avg:28.55,eco:8.38}},
+  {id:191,n:"Murali Vijay",r:"Batsman",c:"India",age:39,base:20,tier:"C",ov:false,bat:{m:118,runs:2619,avg:26.19,sr:123.40,h:0,f:19}},
+  {id:192,n:"Manoj Tiwary",r:"Batsman",c:"India",age:38,base:20,tier:"C",ov:false,bat:{m:97,runs:1825,avg:26.08,sr:128.37,h:0,f:10}},
+  {id:193,n:"Cheteshwar Pujara",r:"Batsman",c:"India",age:36,base:20,tier:"C",ov:false,bat:{m:30,runs:390,avg:16.25,sr:94.40,h:0,f:2}},
+  {id:194,n:"Dwayne Bravo",r:"All-rounder",c:"West Indies",age:40,base:40,tier:"C",ov:true,bat:{m:161,runs:1560,avg:16.08,sr:130.00,h:0,f:3},bowl:{m:161,w:183,avg:25.72,eco:8.43}},
+  {id:195,n:"Corey Anderson",r:"All-rounder",c:"New Zealand",age:34,base:20,tier:"C",ov:true,bat:{m:45,runs:650,avg:19.11,sr:140.51,h:0,f:3},bowl:{m:45,w:31,avg:33.6,eco:9.47}},
+  {id:196,n:"Shoaib Malik",r:"All-rounder",c:"Pakistan",age:42,base:30,tier:"C",ov:true,bat:{m:124,runs:2435,avg:27.66,sr:126.29,h:0,f:12},bowl:{m:124,w:34,avg:36.8,eco:7.79}},
+  {id:197,n:"Angelo Mathews",r:"All-rounder",c:"Sri Lanka",age:36,base:30,tier:"C",ov:true,bat:{m:98,runs:1713,avg:25.18,sr:112.23,h:0,f:10},bowl:{m:98,w:33,avg:38.5,eco:8.37}},
+  {id:198,n:"Thisara Perera",r:"All-rounder",c:"Sri Lanka",age:35,base:20,tier:"C",ov:true,bat:{m:79,runs:912,avg:17.19,sr:131.42,h:0,f:2},bowl:{m:79,w:87,avg:25.02,eco:9.03}},
+  {id:199,n:"Kieron Pollard",r:"All-rounder",c:"West Indies",age:36,base:60,tier:"C",ov:true,bat:{m:189,runs:3412,avg:26.24,sr:147.07,h:0,f:14},bowl:{m:189,w:69,avg:35.3,eco:8.85}},
+  {id:200,n:"Dinesh Chandimal",r:"Batsman/WK",c:"Sri Lanka",age:34,base:20,tier:"C",ov:true,bat:{m:47,runs:714,avg:19.83,sr:118.41,h:0,f:3}},
+  {id:201,n:"Lendl Simmons",r:"Batsman",c:"West Indies",age:38,base:20,tier:"C",ov:true,bat:{m:68,runs:1338,avg:22.67,sr:129.94,h:0,f:8}},
+  {id:202,n:"Evin Lewis",r:"Batsman",c:"West Indies",age:32,base:40,tier:"C",ov:true,bat:{m:52,runs:1264,avg:28.72,sr:149.82,h:2,f:5}},
+  {id:203,n:"Johnson Charles",r:"Batsman",c:"West Indies",age:35,base:20,tier:"C",ov:true,bat:{m:54,runs:1016,avg:22.13,sr:130.76,h:0,f:8}},
+  {id:204,n:"Colin Munro",r:"Batsman",c:"New Zealand",age:36,base:30,tier:"C",ov:true,bat:{m:65,runs:1724,avg:29.89,sr:157.89,h:3,f:9}},
+  {id:205,n:"Martin Guptill",r:"Batsman",c:"New Zealand",age:37,base:40,tier:"C",ov:true,bat:{m:125,runs:3531,avg:32.32,sr:136.53,h:2,f:26}},
+  {id:206,n:"George Bailey",r:"Batsman",c:"Australia",age:41,base:20,tier:"C",ov:true,bat:{m:47,runs:1285,avg:34.72,sr:125.48,h:0,f:11}},
+  {id:207,n:"Aaron Finch",r:"Batsman",c:"Australia",age:37,base:50,tier:"C",ov:true,bat:{m:103,runs:3116,avg:34.61,sr:142.64,h:2,f:22}},
+  {id:208,n:"D Arcy Short",r:"Batsman",c:"Australia",age:33,base:30,tier:"C",ov:true,bat:{m:35,runs:900,avg:29.03,sr:141.50,h:1,f:5}},
+  {id:209,n:"Josh Philippe",r:"Batsman/WK",c:"Australia",age:27,base:40,tier:"C",ov:true,bat:{m:29,runs:659,avg:24.40,sr:146.33,h:0,f:5}},
+  {id:210,n:"Chris Lynn",r:"Batsman",c:"Australia",age:34,base:30,tier:"C",ov:true,bat:{m:41,runs:956,avg:25.82,sr:149.68,h:0,f:6}},
+];
+
+const FRANCHISES=[
+  {id:"CSK",name:"Chennai Super Kings",color:"#F5A623"},
+  {id:"MI",name:"Mumbai Indians",color:"#4A90D9"},
+  {id:"RCB",name:"Royal Challengers Bengaluru",color:"#E8001E"},
+  {id:"KKR",name:"Kolkata Knight Riders",color:"#9B59B6"},
+  {id:"DC",name:"Delhi Capitals",color:"#5B8DEF"},
+  {id:"PBKS",name:"Punjab Kings",color:"#ED1B24"},
+  {id:"RR",name:"Rajasthan Royals",color:"#6C8EBF"},
+  {id:"SRH",name:"Sunrisers Hyderabad",color:"#FF6B2B"},
+  {id:"GT",name:"Gujarat Titans",color:"#7EC8E3"},
+  {id:"LSG",name:"Lucknow Super Giants",color:"#C0392B"},
+];
+
+const TIER_CLR={S:"#FFD700",A:"#C0C0C0",B:"#CD7F32",C:"#94a3b8"};
+const BUDGET=1000; // Lakhs
+
+// ══════════════════════════════════════════
+//  ROLE EMOJI
+// ══════════════════════════════════════════
+function emoji(r){
+  if(r.includes("WK")) return "🥊";
+  if(r.includes("Bowler")) return "🎳";
+  if(r.includes("All")) return "⚡";
+  return "🏏";
+}
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+let SB=null, CH=null;
+let myName="", myTeamId="", myRoomId="", isHost=false;
+let RS=null, activeTab="auction", tick=null;
+
+// ══════════════════════════════════════════
+//  DOM HELPERS
+// ══════════════════════════════════════════
+const $=id=>document.getElementById(id);
+function render(h){$("app").innerHTML=h;}
+function notif(msg,t="info"){
+  const n=$("notif"),c={info:"#3b82f6",success:"#10b981",error:"#ef4444",warning:"#f59e0b"};
+  n.style.cssText=`display:block;background:${c[t]||c.info};color:#fff;`;
+  n.textContent=msg; setTimeout(()=>{n.style.display="none";},3000);
+}
+function shuffle(a){return [...a].sort(()=>Math.random()-.5);}
+function rnd(){return Math.random().toString(36).substr(2,6).toUpperCase();}
+function ft(id){return FRANCHISES.find(f=>f.id===id)||FRANCHISES[0];}
+
+// ══════════════════════════════════════════
+//  BOOT — auto-detect config
+// ══════════════════════════════════════════
+function boot(){
+  if(CFG.url==="YOUR_SUPABASE_URL"){showSetup();return;}
+  try{
+    // No SDK client needed - using pure REST
+    SB={};
+    const p=new URLSearchParams(location.search).get("room");
+    if(p) showJoin(p.toUpperCase()); else showHome();
+  }catch(e){console.error(e);showSetup();}
+}
+
+// ══════════════════════════════════════════
+//  PURE REST API HELPERS (no SDK needed)
+//  Works with sb_publishable_ keys
+// ══════════════════════════════════════════
+function apiHeaders(){
+  return {
+    "Content-Type":"application/json",
+    "apikey": CFG.key,
+    "Authorization": "Bearer "+CFG.key,
+    "Prefer": "return=minimal"
+  };
+}
+function apiUrl(path){ return CFG.url+"/rest/v1/"+path; }
+
+async function dbGet(id){
+  try{
+    const r=await fetch(apiUrl(`ipl_rooms?id=eq.${id}&select=state&limit=1`),{headers:apiHeaders()});
+    if(!r.ok) return null;
+    const rows=await r.json();
+    if(!rows||!rows.length) return null;
+    const s=rows[0].state;
+    return typeof s==="string"?JSON.parse(s):s;
+  }catch(e){console.error("dbGet error",e);return null;}
+}
+
+async function dbSet(id,state){
+  try{
+    // Upsert via REST
+    const r=await fetch(apiUrl("ipl_rooms"),{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "apikey": CFG.key,
+        "Authorization": "Bearer "+CFG.key,
+        "Prefer":"resolution=merge-duplicates,return=minimal"
+      },
+      body:JSON.stringify({id,state:state,updated_at:new Date().toISOString()})
+    });
+    if(!r.ok){
+      // fallback to patch
+      return await dbPatch(id,state);
+    }
+    return true;
+  }catch(e){console.error("dbSet error",e);return false;}
+}
+
+async function dbPatch(id,state){
+  try{
+    const r=await fetch(apiUrl(`ipl_rooms?id=eq.${id}`),{
+      method:"PATCH",
+      headers:apiHeaders(),
+      body:JSON.stringify({state:state,updated_at:new Date().toISOString()})
+    });
+    return r.ok||r.status===204||r.status===200;
+  }catch(e){console.error("dbPatch error",e);return false;}
+}
+// ── POLLING SYNC ──
+let pollInterval=null;
+let lastUpdated="";
+let currentScreen=""; // track screen with JS variable, not DOM
+
+function subscribe(roomId){
+  startPolling(roomId);
+}
+
+function startPolling(roomId){
+  if(pollInterval) clearInterval(pollInterval);
+  pollInterval=setInterval(async()=>{
+    try{
+      const s=await dbGet(roomId);
+      if(!s) return;
+      const key=JSON.stringify({l:s.currentLot,p:s.phase,ba:s.bid?.amount,bt:s.bid?.team,tl:Object.keys(s.teams||{}).length});
+      if(key===lastUpdated) return;
+      lastUpdated=key;
+      handleStateUpdate(s);
+    }catch(e){console.error("poll error",e);}
+  },1000);
+}
+
+function stopPolling(){
+  if(pollInterval) clearInterval(pollInterval);
+  pollInterval=null;
+}
+
+function handleStateUpdate(s){
+  RS=s;
+  console.log("State update — screen:",currentScreen,"phase:",s.phase);
+  if(currentScreen==="lobby"){
+    if(s.phase==="auction"){
+      // Host started auction — move everyone to auction screen
+      showAuction();
+    } else {
+      renderLobbyBody();
+    }
+  } else if(currentScreen==="auction"){
+    if(s.phase==="completed") showResults();
+    else renderAuctionAll();
+  }
+}
+
+// ══════════════════════════════════════════
+//  HOME
+// ══════════════════════════════════════════
+function showHome(){
+  render(`<div class="sc fi" style="background:radial-gradient(ellipse at 30% 20%,#1a0a2e,#06060e 55%,#0a150a)">
+  <div style="text-align:center;max-width:460px;width:100%;padding:20px">
+    <div style="font-size:74px;line-height:1;margin-bottom:4px">🏏</div>
+    <div class="bebas" style="font-size:58px;color:#FFD700;text-shadow:0 0 50px #FFD70044;letter-spacing:-1px;line-height:1">IPL AUCTION</div>
+    <div style="font-size:12px;color:#475569;letter-spacing:5px;margin:8px 0 44px">MULTIPLAYER · LIVE · 210 PLAYERS</div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:30px">
+      <button class="btn-g" onclick="showCreate()">🏠 Create Room</button>
+      <button class="btn-o" onclick="showJoin()">🔗 Join Room</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px">
+      ${[["210+","Real Players"],["10","Franchises"],["₹1000L","Budget"]].map(([v,l])=>`
+      <div style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:14px;text-align:center">
+        <div class="bebas" style="font-size:28px;color:#FFD700">${v}</div>
+        <div style="font-size:11px;color:#64748b;letter-spacing:1px">${l}</div>
+      </div>`).join("")}
+    </div>
+  </div></div>`);
+}
+
+// ══════════════════════════════════════════
+//  TEAM GRID
+// ══════════════════════════════════════════
+function buildTGrid(cid,taken,sel=""){
+  const el=$(cid); if(!el) return;
+  el.innerHTML=FRANCHISES.map(t=>{
+    const tk=taken.includes(t.id)&&t.id!==sel;
+    const s=sel===t.id;
+    return `<button onclick="pickTeam('${t.id}','${cid}',${JSON.stringify(taken)})"
+      style="padding:10px 6px;background:${s?t.color+"33":tk?"#0a0a14":"#1e293b"};
+      border:1px solid ${s?t.color:tk?"#1e293b":"#334155"};border-radius:8px;
+      color:${tk?"#2d3748":s?t.color:"#94a3b8"};cursor:${tk?"not-allowed":"pointer"};
+      font-size:13px;font-weight:700;transition:all .15s">
+      ${t.id}${tk?" <span style='font-size:9px'>(taken)</span>":""}
+    </button>`;
+  }).join("");
+}
+function pickTeam(tid,cid,taken){myTeamId=tid;buildTGrid(cid,taken,tid);}
+
+// ══════════════════════════════════════════
+//  CREATE
+// ══════════════════════════════════════════
+function showCreate(){
+  myTeamId="";
+  render(`<div class="sc" style="background:#06060e">
+  <div class="card fi" style="max-width:480px">
+    <button style="background:none;border:none;color:#64748b;cursor:pointer;font-size:13px;margin-bottom:14px" onclick="showHome()">← Back</button>
+    <div class="bebas" style="font-size:28px;color:#f8fafc;margin-bottom:20px">🏠 Create Auction Room</div>
+    <span class="lbl">YOUR NAME</span>
+    <input id="iname" class="inp" placeholder="e.g. Ravi Kumar"/>
+    <span class="lbl">SELECT YOUR FRANCHISE</span>
+    <div class="tgrid" id="tg"></div>
+    <button class="btn-g" style="width:100%;margin-top:22px" onclick="doCreate()">🚀 Create Room</button>
+  </div></div>`);
+  buildTGrid("tg",[]);
+}
+
+// ══════════════════════════════════════════
+//  JOIN
+// ══════════════════════════════════════════
+function showJoin(pre=""){
+  myTeamId="";
+  render(`<div class="sc" style="background:#06060e">
+  <div class="card fi" style="max-width:480px">
+    <button style="background:none;border:none;color:#64748b;cursor:pointer;font-size:13px;margin-bottom:14px" onclick="showHome()">← Back</button>
+    <div class="bebas" style="font-size:28px;color:#f8fafc;margin-bottom:20px">🔗 Join Auction Room</div>
+    <span class="lbl">ROOM CODE</span>
+    <input id="icode" class="inp" style="font-size:22px;font-weight:800;letter-spacing:6px;text-transform:uppercase" placeholder="ABC123" value="${pre}"/>
+    <span class="lbl">YOUR NAME</span>
+    <input id="iname" class="inp" placeholder="e.g. Priya Patel"/>
+    <span class="lbl">SELECT YOUR FRANCHISE</span>
+    <div class="tgrid" id="tg"></div>
+    <button class="btn-g" style="width:100%;margin-top:22px" onclick="doJoin()">🔗 Join Room</button>
+  </div></div>`);
+  buildTGrid("tg",[]);
+}
+
+// ══════════════════════════════════════════
+//  DO CREATE
+// ══════════════════════════════════════════
+async function doCreate(){
+  const name=$("iname")?.value?.trim();
+  if(!name) return notif("Enter your name!","error");
+  if(!myTeamId) return notif("Select a franchise!","error");
+  myName=name; isHost=true; myRoomId=rnd();
+  const players=shuffle(ALL_PLAYERS);
+  const state={
+    id:myRoomId,host:myName,hostTeam:myTeamId,phase:"waiting",
+    currentLot:0,
+    bid:{amount:players[0].base,team:null,playerName:null},
+    timerEnd:null,
+    teams:{[myTeamId]:{name:myName,teamId:myTeamId,budget:BUDGET,squad:[]}},
+    players:players.map(p=>({...p})),
+    log:[],created:Date.now()
+  };
+  notif("Creating room…","info");
+  const ok=await dbSet(myRoomId,state);
+  if(!ok){notif("Supabase error — see setup guide","error");setTimeout(showSetup,1500);return;}
+  RS=state; subscribe(myRoomId); showLobby();
+}
+
+// ══════════════════════════════════════════
+//  DO JOIN
+// ══════════════════════════════════════════
+async function doJoin(){
+  const code=($("icode")?.value||"").trim().toUpperCase();
+  const name=($("iname")?.value||"").trim();
+  if(!code||!name) return notif("Fill all fields!","error");
+  if(!myTeamId) return notif("Select a franchise!","error");
+  notif("Joining…","info");
+  const state=await dbGet(code);
+  if(!state) return notif("Room not found! Check the code.","error");
+  if(state.phase!=="waiting") return notif("Auction already started!","error");
+  if(state.teams&&state.teams[myTeamId]) return notif("That team is already taken!","error");
+  myName=name; myRoomId=code; isHost=false;
+  state.teams[myTeamId]={name,teamId:myTeamId,budget:BUDGET,squad:[]};
+  await dbPatch(code,state);
+  RS=state; subscribe(code); showLobby();
+  notif("Joined! 🎉","success");
+}
+
+// ══════════════════════════════════════════
+//  LOBBY
+// ══════════════════════════════════════════
+function showLobby(){
+  currentScreen="lobby";
+  render(`<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#06060e">
+  <div class="card fi" style="max-width:520px;width:100%">
+    <div style="text-align:center;margin-bottom:22px">
+      <div style="font-size:46px">🏟️</div>
+      <div class="bebas" style="font-size:30px;color:#f8fafc;margin:6px 0 4px">Auction Lobby</div>
+      <div style="color:#64748b;font-size:13px">Share the code — friends join from home screen</div>
+    </div>
+    <div id="lb"></div>
+  </div></div>`);
+  renderLobbyBody();
+}
+
+function renderLobbyBody(){
+  const el=$("lb"); if(!el||!RS) return;
+  const teams=Object.values(RS.teams||{});
+  const can=isHost&&teams.length>=2;
+  el.innerHTML=`
+  <div style="background:#1e293b;border-radius:12px;padding:18px;margin-bottom:18px;text-align:center">
+    <div class="slbl" style="text-align:center">ROOM CODE</div>
+    <div class="bebas" style="font-size:52px;color:#FFD700;letter-spacing:8px">${myRoomId}</div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap">
+      <button class="btn-s" onclick="cpCode()">📋 Copy Code</button>
+      <button class="btn-s" onclick="cpLink()">🔗 Copy Invite Link</button>
+    </div>
+    <div style="font-size:11px;color:#475569;margin-top:8px">Share with friends → they open app → Join Room → paste code</div>
+  </div>
+  <div style="margin-bottom:18px">
+    <div class="slbl">TEAMS JOINED (${teams.length})</div>
+    ${teams.map(t=>{const fr=ft(t.teamId);const me=t.teamId===myTeamId;
+    return `<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:${me?"#1e3a5f":"#1e293b"};border-radius:8px;margin-bottom:6px;border:1px solid ${me?"#3b82f6":"transparent"}">
+      <div style="width:36px;height:36px;border-radius:50%;background:${fr.color}33;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:${fr.color}">${t.teamId.substr(0,2)}</div>
+      <div><div style="font-size:14px;font-weight:700;color:#f1f5f9">${t.name}</div><div style="font-size:11px;color:#64748b">${fr.name}</div></div>
+      ${me?'<span style="margin-left:auto;font-size:11px;color:#10b981;font-weight:700">YOU</span>':""}
+      ${t.teamId===RS.hostTeam&&!me?'<span style="margin-left:auto;font-size:10px;color:#f59e0b">HOST</span>':""}
+    </div>`;}).join("")}
+  </div>
+  ${isHost
+    ?`<button class="btn-g" style="width:100%" onclick="startAuction()" ${can?"":"disabled"}>${can?"🚀 Start Auction!":"⏳ Need at least 2 teams ("+teams.length+" so far)"}</button>`
+    :`<div style="text-align:center;padding:14px;background:#1e293b;border-radius:10px;color:#64748b">⏳ Waiting for host to start…</div>`}`;
+}
+
+function cpCode(){navigator.clipboard?.writeText(myRoomId).then(()=>notif("Code copied!","success"));}
+function cpLink(){
+  const u=`${location.origin}${location.pathname}?room=${myRoomId}`;
+  navigator.clipboard?.writeText(u).then(()=>notif("Invite link copied — share on WhatsApp/anywhere! 🎉","success"))
+    .catch(()=>notif("Link: "+u,"info"));
+}
+
+async function startAuction(){
+  if(!RS||!isHost) return;
+  const s={...RS,phase:"auction",currentLot:0,timerEnd:Date.now()+30000,
+    bid:{amount:RS.players[0].base,team:null,playerName:null}};
+  const ok=await dbPatch(myRoomId,s);
+  if(!ok) return notif("Failed to start","error");
+  RS=s; showAuction();
+}
+
+// ══════════════════════════════════════════
+//  AUCTION SCREEN
+// ══════════════════════════════════════════
+function showAuction(){
+  currentScreen="auction";
+  render(`<div style="min-height:100vh;background:#06060e;overflow:hidden">
+  <div id="sold-ov" style="display:none;position:fixed;inset:0;z-index:9998;align-items:center;justify-content:center;background:rgba(0,0,0,.9);backdrop-filter:blur(8px)">
+    <div id="sold-cnt" style="text-align:center;animation:pop .4s ease"></div>
+  </div>
+  <div id="a-hdr"></div>
+  <div id="a-tabs" style="display:flex;border-bottom:1px solid #1e293b;background:#0a0a14;align-items:center"></div>
+  <div id="a-body" style="height:calc(100vh - 98px)"></div>
+  </div>`);
+  renderAuctionAll(); startTick();
+}
+
+function renderAuctionAll(){
+  if(!RS) return;
+  renderHdr(); renderTabs(); renderBody();
+}
+
+function renderHdr(){
+  const el=$("a-hdr"); if(!el) return;
+  const teams=Object.values(RS.teams||{}).length;
+  el.innerHTML=`<div style="background:linear-gradient(90deg,#0f0a1e,#160a0a,#0a0f1e);border-bottom:1px solid #1e293b;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <div class="bebas" style="background:linear-gradient(135deg,#f59e0b,#ef4444);border-radius:6px;padding:4px 12px;font-size:18px;color:#fff">IPL</div>
+    <div style="font-size:13px;font-weight:700;letter-spacing:2px;color:#f8fafc">LIVE AUCTION</div>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:11px;color:#64748b">ROOM</span>
+      <span class="bebas" style="background:#1e293b;padding:2px 10px;border-radius:4px;font-size:15px;color:#FFD700;letter-spacing:3px">${myRoomId}</span>
+      <span style="font-size:11px;background:#10b981;color:#fff;padding:2px 8px;border-radius:20px" class="pulse">● LIVE</span>
+      <span style="font-size:11px;color:#64748b">${teams} teams</span>
+    </div>
+  </div>`;
+}
+
+function renderTabs(){
+  const el=$("a-tabs"); if(!el) return;
+  el.innerHTML=`
+    ${[["auction","🔨 Auction"],["squads","🏏 Squads"],["log","📋 Log"]].map(([t,l])=>`
+    <button class="tab ${activeTab===t?"on":""}" onclick="swTab('${t}')">${l}</button>`).join("")}
+    ${isHost?`<button onclick="skipP()" style="margin-left:auto;padding:6px 14px;background:#334155;border:none;color:#94a3b8;cursor:pointer;font-size:12px;border-radius:4px;margin-right:10px;font-family:'Rajdhani',sans-serif">Skip ⏭</button>`:""}`;
+}
+function swTab(t){activeTab=t;renderTabs();renderBody();}
+
+function renderBody(){
+  const el=$("a-body"); if(!el||!RS) return;
+  if(activeTab==="auction") renderMainAuction(el);
+  else if(activeTab==="squads") renderSquads(el);
+  else renderLog(el);
+}
+
+// ══════════════════════════════════════════
+//  MAIN AUCTION
+// ══════════════════════════════════════════
+function renderMainAuction(el){
+  const lot=RS.currentLot||0;
+  const player=(RS.players||[])[lot];
+  const bid=RS.bid||{amount:0,team:null};
+  const myTeam=RS.teams?.[myTeamId]||{budget:0,squad:[]};
+  const teams=Object.values(RS.teams||{});
+
+  el.style.cssText="display:grid;grid-template-columns:1fr 270px;height:calc(100vh - 98px);overflow:hidden";
+  el.innerHTML=`
+  <div style="padding:16px;overflow-y:auto">
+    ${player?pCard(player,lot,(RS.players||[]).length)+bidPanel(bid,myTeam):'<div style="text-align:center;padding:60px;color:#64748b"><div style="font-size:52px">⏳</div><div style="font-size:18px;margin-top:10px">Preparing next player…</div></div>'}
+  </div>
+  <div style="border-left:1px solid #1e293b;background:#0a0a14;overflow-y:auto;padding:12px">
+    <div class="slbl">TEAMS</div>
+    ${teams.map(t=>tCard(t)).join("")}
+  </div>`;
+}
+
+function pCard(p,lot,total){
+  const tc=TIER_CLR[p.tier]||"#94a3b8";
+  const em=emoji(p.r||"");
+  const bat=p.bat;
+  const bowl=p.bowl;
+  return `<div class="fi" style="background:linear-gradient(135deg,#0f172a,#1a1b4b);border:1px solid #312e81;border-radius:16px;padding:20px;margin-bottom:14px;position:relative;overflow:hidden">
+  <div style="position:absolute;top:-15px;right:-15px;width:140px;height:140px;background:radial-gradient(circle,${tc}18 0%,transparent 70%);border-radius:50%;pointer-events:none"></div>
+  <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+    <div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,${tc},#1e293b);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;border:3px solid ${tc}">${em}</div>
+    <div style="flex:1;min-width:150px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <div class="bebas" style="font-size:24px;color:#f8fafc">${p.n}</div>
+        <span style="background:${tc};color:#000;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:800">Tier ${p.tier}</span>
+        ${p.ov?'<span style="background:#7c3aed;color:#fff;padding:2px 7px;border-radius:20px;font-size:10px">OVERSEAS</span>':""}
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <span style="font-size:12px;color:#94a3b8">🌍 ${p.c}</span>
+        <span style="font-size:12px;color:#94a3b8">🎂 ${p.age}y</span>
+        <span style="font-size:12px;color:#94a3b8">🏷 ${p.r}</span>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:10px;color:#64748b">LOT ${lot+1}/${total}</div>
+      <div style="font-size:10px;color:#64748b">BASE</div>
+      <div class="bebas" style="font-size:22px;color:#10b981">₹${p.base}L</div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin-top:14px">
+    ${bat?`
+      <div class="sm"><div class="v">${bat.runs?.toLocaleString()||"-"}</div><div class="k">RUNS</div></div>
+      <div class="sm"><div class="v">${bat.avg||"-"}</div><div class="k">AVG</div></div>
+      <div class="sm"><div class="v">${bat.sr||"-"}</div><div class="k">SR</div></div>
+      <div class="sm"><div class="v">${bat.h??"-"}</div><div class="k">100s</div></div>
+      <div class="sm"><div class="v">${bat.f??"-"}</div><div class="k">50s</div></div>
+    `:""}
+    ${bowl?`
+      <div class="sm"><div class="v">${bowl.w||"-"}</div><div class="k">WKTS</div></div>
+      <div class="sm"><div class="v">${bowl.avg||"-"}</div><div class="k">BWL AVG</div></div>
+      <div class="sm"><div class="v">${bowl.eco||"-"}</div><div class="k">ECONOMY</div></div>
+    `:""}
+  </div>
+  </div>`;
+}
+
+function bidPanel(bid,myTeam){
+  const leading=bid.team===myTeamId;
+  const canBid=!leading&&(myTeam.budget||0)>bid.amount;
+  return `
+  <div style="background:#0f172a;border:2px solid ${bid.team?"#10b981":"#475569"};border-radius:12px;padding:16px;margin-bottom:14px;text-align:center">
+    <div class="slbl" style="text-align:center">CURRENT BID</div>
+    <div class="bebas" style="font-size:56px;color:${bid.team?"#10b981":"#FFD700"};line-height:1">₹${bid.amount}L</div>
+    ${bid.team
+      ?`<div style="font-size:14px;color:#94a3b8;margin-top:4px">Leading: <strong style="color:${leading?"#10b981":"#f97316"}">${leading?"YOU! 🎉":(RS.teams?.[bid.team]?.name||bid.team)+" ("+bid.team+")"}</strong></div>`
+      :`<div style="font-size:13px;color:#64748b;margin-top:4px">No bids yet — be first!</div>`}
+    <div style="margin-top:10px">
+      <div style="height:5px;background:#1e293b;border-radius:3px;overflow:hidden">
+        <div id="tbar" style="height:100%;width:100%;background:#10b981;transition:width .5s linear,background .3s;border-radius:3px"></div>
+      </div>
+      <div id="ttxt" style="font-size:13px;color:#10b981;font-weight:700;margin-top:4px">⏱ 30s</div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">
+    ${[5,10,20,50].map(inc=>{
+      const na=bid.amount+inc;
+      const ok=canBid&&na<=(myTeam.budget||0);
+      return `<button onclick="placeBid(${inc})"
+        style="padding:12px 4px;background:${ok?"linear-gradient(135deg,#1d4ed8,#7c3aed)":"#1e293b"};border:1px solid ${ok?"#3b82f6":"#334155"};border-radius:10px;color:${ok?"#fff":"#475569"};cursor:${ok?"pointer":"not-allowed"};font-size:13px;font-weight:800;font-family:'Rajdhani',sans-serif">
+        +₹${inc}L<br><span style="font-size:10px;opacity:.7">= ₹${na}L</span>
+      </button>`;
+    }).join("")}
+  </div>
+  ${isHost?`<button class="btn-g" style="width:100%" onclick="doSold()">🔨 SOLD / CLOSE LOT</button>`:""}`;
+}
+
+function tCard(t){
+  const fr=ft(t.teamId),me=t.teamId===myTeamId;
+  return `<div style="background:${me?"#1e293b":"#111827"};border:1px solid ${me?"#3b82f6":"#1e293b"};border-radius:10px;padding:11px;margin-bottom:7px">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <div><div style="font-size:11px;font-weight:700;color:${fr.color}">${t.teamId}</div>
+    <div style="font-size:13px;font-weight:600;color:#f1f5f9">${t.name}${me?' <span style="font-size:9px;color:#10b981">(You)</span>':""}</div></div>
+    <div style="text-align:right">
+      <div class="bebas" style="font-size:18px;color:${t.budget<100?"#ef4444":"#10b981"}">₹${t.budget}L</div>
+    </div>
+  </div>
+  <div style="font-size:10px;color:#475569;margin-top:2px">${(t.squad||[]).length} players · ₹${BUDGET-t.budget}L spent</div>
+  <div style="height:3px;background:#1e293b;border-radius:2px;margin-top:5px">
+    <div style="height:100%;width:${(t.budget/BUDGET)*100}%;background:${t.budget<100?"#ef4444":"#10b981"};border-radius:2px"></div>
+  </div></div>`;
+}
+
+function renderSquads(el){
+  el.style.cssText="padding:14px;overflow-y:auto;height:calc(100vh - 98px)";
+  el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px">
+  ${Object.values(RS?.teams||{}).map(t=>{const fr=ft(t.teamId);
+  return `<div style="background:#0f172a;border:1px solid ${fr.color}44;border-radius:12px;overflow:hidden">
+    <div style="background:${fr.color}22;padding:12px 14px;border-bottom:1px solid ${fr.color}33">
+      <div class="bebas" style="font-size:18px;color:${fr.color}">${t.teamId}</div>
+      <div style="font-size:12px;color:#94a3b8">${t.name} · ${(t.squad||[]).length} players · ₹${t.budget}L left</div>
+    </div>
+    <div style="padding:10px">
+      ${!(t.squad||[]).length?'<div style="font-size:12px;color:#475569;text-align:center;padding:12px">No players yet</div>':""}
+      ${(t.squad||[]).map(p=>`<div style="display:flex;justify-content:space-between;padding:7px 8px;border-radius:6px;margin-bottom:4px;background:#1e293b">
+        <div><div style="font-size:13px;font-weight:600;color:#f1f5f9">${p.n}</div><div style="font-size:10px;color:#64748b">${p.r}</div></div>
+        <div style="font-size:13px;font-weight:700;color:#10b981">₹${p.soldPrice}L</div>
+      </div>`).join("")}
+    </div>
+  </div>`}).join("")}</div>`;
+}
+
+function renderLog(el){
+  el.style.cssText="padding:14px;overflow-y:auto;height:calc(100vh - 98px)";
+  const log=[...(RS?.log||[])].reverse();
+  el.innerHTML=`<div style="max-width:560px">
+  ${!log.length?'<div style="color:#475569;text-align:center;padding:40px">No events yet.</div>':""}
+  ${log.map(e=>`<div style="display:flex;gap:12px;align-items:center;padding:10px 14px;background:#0f172a;border-radius:8px;margin-bottom:6px;border:1px solid ${e.status==="sold"?"#10b98133":"#ef444433"}">
+    <span style="font-size:18px">${e.status==="sold"?"✅":"❌"}</span>
+    <div><strong style="color:#f1f5f9">${e.player}</strong>
+    ${e.status==="sold"
+      ?`<span style="color:#94a3b8;font-size:13px"> → <strong style="color:#10b981">${e.team}</strong> <strong style="color:#FFD700">₹${e.price}L</strong></span>`
+      :`<span style="color:#ef4444;font-size:13px"> unsold</span>`}</div>
+  </div>`).join("")}</div>`;
+}
+
+// ══════════════════════════════════════════
+//  TIMER
+// ══════════════════════════════════════════
+function startTick(){
+  clearInterval(tick);
+  tick=setInterval(()=>{
+    if(!RS||RS.phase!=="auction") return;
+    const rem=Math.max(0,Math.ceil(((RS.timerEnd||0)-Date.now())/1000));
+    const bar=$("tbar"),txt=$("ttxt");
+    if(bar){bar.style.width=`${(rem/30)*100}%`;bar.style.background=rem>10?"#10b981":rem>5?"#f59e0b":"#ef4444";}
+    if(txt){txt.textContent=`⏱ ${rem}s`;txt.style.color=rem>10?"#10b981":"#ef4444";}
+    if(rem===0&&isHost){clearInterval(tick);doSold();}
+  },500);
+}
+
+// ══════════════════════════════════════════
+//  PLACE BID
+// ══════════════════════════════════════════
+async function placeBid(inc){
+  if(!RS||!myTeamId) return;
+  const bid=RS.bid||{amount:0,team:null};
+  const myTeam=RS.teams?.[myTeamId]||{};
+  if(bid.team===myTeamId) return notif("You're already the highest bidder!","error");
+  const na=bid.amount+inc;
+  if(na>(myTeam.budget||0)) return notif("Not enough budget!","error");
+  const s={...RS,bid:{amount:na,team:myTeamId,playerName:myName},timerEnd:Date.now()+30000};
+  await dbPatch(myRoomId,s); RS=s;
+  notif(`Bid: ₹${na}L 🎯`,"success");
+  renderAuctionAll();
+}
+
+// ══════════════════════════════════════════
+//  SOLD
+// ══════════════════════════════════════════
+async function doSold(){
+  if(!RS||!isHost) return;
+  clearInterval(tick);
+  const lot=RS.currentLot||0;
+  const player=(RS.players||[])[lot];
+  if(!player) return;
+  const bid=RS.bid||{amount:0,team:null};
+  const s=JSON.parse(JSON.stringify(RS)); // deep clone
+  const log=[...(s.log||[])];
+
+  if(bid.team&&s.teams?.[bid.team]){
+    const t=s.teams[bid.team];
+    t.budget-=bid.amount;
+    t.squad=[...(t.squad||[]),{...player,soldPrice:bid.amount}];
+    log.push({player:player.n,team:bid.team,price:bid.amount,status:"sold"});
+    soldOverlay(player,s.teams[bid.team],bid.amount);
+  }else{
+    log.push({player:player.n,team:null,price:0,status:"unsold"});
+    notif(`${player.n} went unsold`,"warning");
+  }
+
+  const next=lot+1;
+  s.log=log; s.currentLot=next;
+
+  if(next>=(RS.players||[]).length){
+    s.phase="completed";
+    await dbPatch(myRoomId,s); RS=s;
+    setTimeout(showResults,3300);
+  }else{
+    s.bid={amount:(RS.players||[])[next]?.base||20,team:null,playerName:null};
+    s.timerEnd=Date.now()+33300;
+    await dbPatch(myRoomId,s); RS=s;
+    setTimeout(()=>{startTick();renderAuctionAll();},3300);
+  }
+}
+
+// ══════════════════════════════════════════
+//  SKIP
+// ══════════════════════════════════════════
+async function skipP(){
+  if(!RS||!isHost) return;
+  clearInterval(tick);
+  const lot=RS.currentLot||0;
+  const player=(RS.players||[])[lot];
+  if(!player) return;
+  const s=JSON.parse(JSON.stringify(RS));
+  s.log=[...(s.log||[]),{player:player.n,team:null,price:0,status:"unsold"}];
+  const next=lot+1;
+  s.currentLot=next;
+  if(next>=(RS.players||[]).length){s.phase="completed";await dbPatch(myRoomId,s);RS=s;showResults();}
+  else{
+    s.bid={amount:(RS.players||[])[next]?.base||20,team:null,playerName:null};
+    s.timerEnd=Date.now()+31000;
+    await dbPatch(myRoomId,s); RS=s; startTick(); renderAuctionAll();
+  }
+}
+
+function soldOverlay(player,team,price){
+  const ov=$("sold-ov"),cn=$("sold-cnt"); if(!ov||!cn) return;
+  const fr=ft(team.teamId);
+  cn.innerHTML=`<div style="font-size:68px;margin-bottom:4px">🔨</div>
+  <div class="bebas" style="font-size:68px;color:#FFD700;letter-spacing:6px;text-shadow:0 0 50px #FFD70088">SOLD!</div>
+  <div class="bebas" style="font-size:28px;color:#f1f5f9;margin-top:4px">${player.n}</div>
+  <div class="bebas" style="font-size:44px;color:#10b981;margin-top:2px">₹${price}L</div>
+  <div style="font-size:18px;color:${fr.color};margin-top:4px">${team.name} (${team.teamId})</div>`;
+  ov.style.display="flex"; setTimeout(()=>{ov.style.display="none";},3200);
+}
+
+// ══════════════════════════════════════════
+//  RESULTS
+// ══════════════════════════════════════════
+function showResults(){
+  currentScreen='results';
+  stopPolling();
+  if(!RS) return;
+  const teams=Object.values(RS.teams||{}).sort((a,b)=>(b.squad||[]).length-(a.squad||[]).length);
+  render(`<div style="background:#06060e;min-height:100vh;padding:30px 16px">
+  <div style="max-width:860px;margin:0 auto">
+    <div style="text-align:center;margin-bottom:30px" class="fi">
+      <div style="font-size:60px;margin-bottom:6px">🏆</div>
+      <div class="bebas" style="font-size:52px;color:#FFD700;letter-spacing:2px">AUCTION COMPLETE</div>
+      <div style="color:#64748b;margin-top:4px">Final squads · ${Object.values(RS.teams||{}).reduce((a,t)=>a+(t.squad||[]).length,0)} players sold</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px">
+    ${teams.map((t,i)=>{const fr=ft(t.teamId);const me=t.teamId===myTeamId;
+    return `<div style="background:#0f172a;border:1px solid ${me?"#3b82f6":fr.color+"44"};border-radius:14px;overflow:hidden">
+      <div style="background:${fr.color}22;padding:14px;border-bottom:1px solid ${fr.color}33;display:flex;justify-content:space-between;align-items:center">
+        <div>
+          ${i===0?'<div style="font-size:10px;color:#FFD700;font-weight:700">👑 MOST PLAYERS</div>':""}
+          <div class="bebas" style="font-size:20px;color:${fr.color}">${t.teamId}</div>
+          <div style="font-size:12px;color:#94a3b8">${t.name}${me?" (You)":""}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="bebas" style="font-size:24px;color:#10b981">₹${t.budget}L</div>
+          <div style="font-size:11px;color:#64748b">left of ₹${BUDGET}L</div>
+        </div>
+      </div>
+      <div style="padding:10px">
+        ${!(t.squad||[]).length?'<div style="font-size:12px;color:#475569;text-align:center;padding:10px">No players</div>':""}
+        ${(t.squad||[]).map(p=>`<div style="display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;margin-bottom:3px;background:#1e293b">
+          <div><div style="font-size:12px;font-weight:600;color:#f1f5f9">${p.n}</div><div style="font-size:10px;color:#64748b">${p.r}</div></div>
+          <div style="font-size:12px;font-weight:700;color:#FFD700">₹${p.soldPrice}L</div>
+        </div>`).join("")}
+      </div>
+    </div>`}).join("")}
+    </div>
+    <div style="text-align:center;margin-top:24px">
+      <button class="btn-g" onclick="location.href=location.pathname">🔄 New Auction</button>
+    </div>
+  </div></div>`);
+}
+
+// ══════════════════════════════════════════
+//  SETUP GUIDE (shown when no config)
+// ══════════════════════════════════════════
+function showSetup(){
+  const SQL=`-- Paste this in Supabase → SQL Editor → Run
+create table if not exists ipl_rooms (
+  id text primary key,
+  state jsonb not null default '{}',
+  updated_at timestamptz default now()
+);
+alter table ipl_rooms enable row level security;
+create policy "open" on ipl_rooms
+  for all using (true) with check (true);
+alter publication supabase_realtime add table ipl_rooms;`;
+
+  render(`<div style="background:#06060e;min-height:100vh;padding:28px 16px">
+  <div style="max-width:660px;margin:0 auto">
+    <div style="text-align:center;margin-bottom:28px">
+      <div style="font-size:52px">⚡</div>
+      <div class="bebas" style="font-size:42px;color:#10b981;margin:6px 0">SUPABASE SETUP</div>
+      <div style="color:#64748b;font-size:14px">Free · No phone · No 2SV · Only email needed</div>
+    </div>
+
+    <div style="background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:20px;margin-bottom:18px">
+      ${[
+        ["1","Go to supabase.com","Click <b style='color:#10b981'>Start your project</b> → sign up with email + password only"],
+        ["2","Create project","<b style='color:#10b981'>New project</b> → name: <em>ipl-auction</em> → set any DB password → Create (takes ~1 min)"],
+        ["3","Run the SQL below","Left sidebar → <b style='color:#10b981'>SQL Editor</b> → New query → paste SQL below → Run"],
+        ["4","Copy your keys","Left sidebar → <b style='color:#10b981'>Project Settings → API</b> → copy <em>Project URL</em> and <em>anon public</em> key"],
+        ["5","Edit this HTML file","Open in Notepad/VS Code → find <b style='color:#10b981'>CFG</b> at top → paste your URL and key"],
+        ["6","Open & play!","Double-click HTML → Create Room → Copy Invite Link → send to friends on WhatsApp 🚀"],
+      ].map(([n,t,d])=>`<div style="display:flex;gap:14px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid #1e293b">
+        <div style="width:30px;height:30px;border-radius:50%;background:#10b981;color:#000;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;flex-shrink:0">${n}</div>
+        <div><div style="font-weight:700;color:#f1f5f9;font-size:14px">${t}</div><div style="color:#94a3b8;font-size:12px;margin-top:2px">${d}</div></div>
+      </div>`).join("")}
+    </div>
+
+    <div style="background:#0f172a;border:1px solid #10b98166;border-radius:14px;padding:18px;margin-bottom:18px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:13px;font-weight:700;color:#10b981">📋 SQL — copy & run in Supabase SQL Editor</div>
+        <button class="btn-s" onclick="cpSQL()">Copy</button>
+      </div>
+      <pre id="sqlblock" style="background:#020817;border-radius:8px;padding:14px;font-size:11px;color:#7dd3fc;overflow-x:auto;line-height:1.7;white-space:pre-wrap;margin:0">${SQL}</pre>
+    </div>
+
+    <div style="background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:16px;margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;color:#f59e0b;margin-bottom:8px">✏️ What to change in the HTML file</div>
+      <pre style="background:#020817;border-radius:8px;padding:14px;font-size:12px;color:#fcd34d;white-space:pre-wrap;margin:0">const CFG = {
+  url: "https://yourproject.supabase.co",
+  key: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+};</pre>
+    </div>
+
+    <div style="background:#0f2818;border:1px solid #10b981;border-radius:10px;padding:14px;font-size:13px;color:#6ee7b7;margin-bottom:18px">
+      💡 Supabase free tier = full Postgres + Realtime for up to 2 projects. More than enough!
+    </div>
+
+    <div style="text-align:center">
+      <button class="btn-g" onclick="location.reload()">✅ Done — Reload App</button>
+    </div>
+  </div></div>`);
+}
+function cpSQL(){
+  const t=$("sqlblock")?.textContent||"";
+  navigator.clipboard?.writeText(t).then(()=>notif("SQL copied!","success")).catch(()=>notif("Select and copy manually","info"));
+}
+
+// ══════════════════════════════════════════
+//  GLOBALS & BOOT
+// ══════════════════════════════════════════
+Object.assign(window,{showHome,showCreate,showJoin,doCreate,doJoin,pickTeam,buildTGrid,
+  startAuction,placeBid,doSold,skipP,swTab,cpCode,cpLink,cpSQL,notif,showSetup});
+
+// Boot directly - no SDK needed, using pure REST
+boot();
+</script>
+</body>
+</html>
